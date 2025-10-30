@@ -54,6 +54,8 @@ export function useEmailConfig() {
     useTLS: true,
     senderEmail: '',
     senderPassword: '',
+    useEncryption: true,    // デフォルトで暗号化を有効
+    encryptionKey: '',
     recipientTo: [],
     recipientCc: [],
     recipientBcc: [],
@@ -88,6 +90,8 @@ export function useEmailConfig() {
           useTLS: savedConfig.useTLS !== undefined ? savedConfig.useTLS : true,
           senderEmail: savedConfig.senderEmail || '',
           senderPassword: '', // セキュリティのため、パスワードは常に空
+          useEncryption: savedConfig.useEncryption !== undefined ? savedConfig.useEncryption : true,
+          encryptionKey: '', // セキュリティのため、マスターキーは常に空
           recipientTo: savedConfig.recipientTo || (savedConfig.recipientEmail ? [savedConfig.recipientEmail] : []),
           recipientCc: savedConfig.recipientCc || [],
           recipientBcc: savedConfig.recipientBcc || [],

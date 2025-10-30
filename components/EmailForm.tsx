@@ -303,6 +303,47 @@ export default function EmailForm({
               onChange={(e) => handleChange('senderPassword', e.target.value)}
               className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900"
             />
+            
+            {/* パスワード暗号化オプション */}
+            <div className="mt-2 space-y-2">
+              <label className="flex items-center gap-2 text-xs text-gray-700">
+                <input
+                  type="checkbox"
+                  checked={config.useEncryption}
+                  onChange={(e) => handleChange('useEncryption', e.target.checked)}
+                  className="w-3.5 h-3.5 border-gray-300 rounded text-gray-900 focus:ring-gray-900"
+                />
+                🔐 パスワードを暗号化（推奨）
+              </label>
+              
+              {config.useEncryption && (
+                <div>
+                  <label className="block text-[10px] font-medium text-gray-600 mb-1">
+                    マスターキー <span className="text-gray-400">(復号化に必要・16文字以上推奨)</span>
+                  </label>
+                  <input
+                    type="password"
+                    placeholder="マスターキーを入力"
+                    value={config.encryptionKey}
+                    onChange={(e) => handleChange('encryptionKey', e.target.value)}
+                    className="w-full px-2 py-1 text-xs border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900"
+                  />
+                  <p className="text-[10px] text-gray-500 mt-1">
+                    ✓ スクリプト実行時にマスターキー入力が必要になります
+                  </p>
+                  <p className="text-[10px] text-gray-500">
+                    ✓ パスワードは暗号化されてスクリプトに埋め込まれます
+                  </p>
+                </div>
+              )}
+              
+              {!config.useEncryption && (
+                <p className="text-[10px] text-orange-600 flex items-start gap-1">
+                  <i className="ri-error-warning-line mt-0.5 flex-shrink-0"></i>
+                  <span>警告: パスワードが平文でスクリプトに含まれます。セキュリティリスクがあります。</span>
+                </p>
+              )}
+            </div>
           </div>
         </div>
 

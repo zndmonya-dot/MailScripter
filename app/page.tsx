@@ -36,9 +36,32 @@ export default function Home() {
   /**
    * スクリプト生成ボタンのハンドラ
    */
-  const handleGenerateScript = () => {
-    // 現在の設定とスクリプト形式からスクリプトを生成
-    const script = generateScript(emailConfig, scriptType)
+  const handleGenerateScript = async () => {
+    // 暗号化が有効でパスワードとマスターキーがある場合は暗号化
+    let configToUse = { ...emailConfig }
+    
+    if (emailConfig.useEncryption && emailConfig.senderPassword && emailConfig.encryptionKey) {
+      try {
+        // パスワードを暗号化（動的インポート）
+        const { encryptPassword } = await import('@/lib/encryption')
+        const encryptedPassword = await encryptPassword(
+          emailConfig.senderPassword,
+          emailConfig.encryptionKey
+        )
+        // 暗号化されたパスワードを使用
+        configToUse = {
+          ...emailConfig,
+          senderPassword: encryptedPassword
+        }
+      } catch (error) {
+        console.error('暗号化エラー:', error)
+        alert('パスワードの暗号化に失敗しました。マスターキーを確認してください。')
+        return
+      }
+    }
+    
+    // スクリプトを生成
+    const script = generateScript(configToUse, scriptType)
     setGeneratedScript(script)
   }
 

@@ -6,6 +6,8 @@ export interface EmailConfig {
   useTLS: boolean
   senderEmail: string
   senderPassword: string
+  useEncryption: boolean // パスワード暗号化を使用するか
+  encryptionKey: string // 暗号化マスターキー
   recipientTo: string[] // To（宛先）
   recipientCc: string[] // CC
   recipientBcc: string[] // BCC
