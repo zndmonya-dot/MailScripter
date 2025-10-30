@@ -54,7 +54,7 @@ export function useEmailConfig() {
     useTLS: true,
     senderEmail: '',
     senderPassword: '',
-    useEncryption: true,    // デフォルトで暗号化を有効
+    passwordMode: 'encrypted-manual', // デフォルトは暗号化（手動入力）
     encryptionKey: '',
     recipientTo: [],
     recipientCc: [],
@@ -84,23 +84,36 @@ export function useEmailConfig() {
         
         // 古い設定形式から新しい形式へのマイグレーション
         // recipientEmail（旧）→ recipientTo（新）への変換も含む
-        setConfig({
-          smtpServer: savedConfig.smtpServer || '',
-          smtpPort: savedConfig.smtpPort || 25,
-          useTLS: savedConfig.useTLS !== undefined ? savedConfig.useTLS : true,
-          senderEmail: savedConfig.senderEmail || '',
-          senderPassword: '', // セキュリティのため、パスワードは常に空
-          useEncryption: savedConfig.useEncryption !== undefined ? savedConfig.useEncryption : true,
-          encryptionKey: '', // セキュリティのため、マスターキーは常に空
-          recipientTo: savedConfig.recipientTo || (savedConfig.recipientEmail ? [savedConfig.recipientEmail] : []),
-          recipientCc: savedConfig.recipientCc || [],
-          recipientBcc: savedConfig.recipientBcc || [],
-          subject: savedConfig.subject || '',
-          body: savedConfig.body || '',
-          attachments: savedConfig.attachments || [],
-          scriptFileName: savedConfig.scriptFileName || '',
-          saveFolder: savedConfig.saveFolder || '',
-        })
+            // 旧設定形式から新形式へのマイグレーション
+            let passwordMode: 'plaintext' | 'encrypted-manual' | 'encrypted-env' = 'encrypted-manual'
+            if (savedConfig.passwordMode) {
+              passwordMode = savedConfig.passwordMode
+            } else if (savedConfig.useEncryption !== undefined) {
+              // 旧形式からの変換
+              if (savedConfig.useEncryption) {
+                passwordMode = savedConfig.useEnvVar ? 'encrypted-env' : 'encrypted-manual'
+              } else {
+                passwordMode = 'plaintext'
+              }
+            }
+            
+            setConfig({
+              smtpServer: savedConfig.smtpServer || '',
+              smtpPort: savedConfig.smtpPort || 25,
+              useTLS: savedConfig.useTLS !== undefined ? savedConfig.useTLS : true,
+              senderEmail: savedConfig.senderEmail || '',
+              senderPassword: '', // セキュリティのため、パスワードは常に空
+              passwordMode,
+              encryptionKey: '', // セキュリティのため、マスターキーは常に空
+              recipientTo: savedConfig.recipientTo || (savedConfig.recipientEmail ? [savedConfig.recipientEmail] : []),
+              recipientCc: savedConfig.recipientCc || [],
+              recipientBcc: savedConfig.recipientBcc || [],
+              subject: savedConfig.subject || '',
+              body: savedConfig.body || '',
+              attachments: savedConfig.attachments || [],
+              scriptFileName: savedConfig.scriptFileName || '',
+              saveFolder: savedConfig.saveFolder || '',
+            })
         setHasSavedConfig(true)
       }
 
@@ -164,6 +177,8 @@ export function useEmailConfig() {
       useTLS: true,
       senderEmail: '',
       senderPassword: '',
+      passwordMode: 'encrypted-manual',
+      encryptionKey: '',
       recipientTo: [],
       recipientCc: [],
       recipientBcc: [],
@@ -237,13 +252,27 @@ export function useEmailConfig() {
 
     const presetConfig: any = preset.config
     
-    // 古いプリセット形式から新しい形式へのマイグレーション
+    // 旧設定形式から新形式へのマイグレーション
+    let passwordMode: 'plaintext' | 'encrypted-manual' | 'encrypted-env' = 'encrypted-manual'
+    if (presetConfig.passwordMode) {
+      passwordMode = presetConfig.passwordMode
+    } else if (presetConfig.useEncryption !== undefined) {
+      // 旧形式からの変換
+      if (presetConfig.useEncryption) {
+        passwordMode = presetConfig.useEnvVar ? 'encrypted-env' : 'encrypted-manual'
+      } else {
+        passwordMode = 'plaintext'
+      }
+    }
+    
     setConfig({
       smtpServer: presetConfig.smtpServer || '',
       smtpPort: presetConfig.smtpPort || 25,
       useTLS: presetConfig.useTLS !== undefined ? presetConfig.useTLS : true,
       senderEmail: presetConfig.senderEmail || '',
       senderPassword: '', // パスワードは保存されていない
+      passwordMode,
+      encryptionKey: '', // セキュリティのため、マスターキーは保存しない
       recipientTo: presetConfig.recipientTo || (presetConfig.recipientEmail ? [presetConfig.recipientEmail] : []),
       recipientCc: presetConfig.recipientCc || [],
       recipientBcc: presetConfig.recipientBcc || [],

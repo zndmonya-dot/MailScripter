@@ -292,59 +292,144 @@ export default function EmailForm({
               className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900"
             />
           </div>
-          <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
-              SMTPパスワード <span className="text-gray-400 font-normal">(メールアカウントのパスワード)</span>
-            </label>
-            <input
-              type="password"
-              placeholder="パスワード"
-              value={config.senderPassword}
-              onChange={(e) => handleChange('senderPassword', e.target.value)}
-              className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900"
-            />
-            
-            {/* パスワード暗号化オプション */}
-            <div className="mt-2 space-y-2">
-              <label className="flex items-center gap-2 text-xs text-gray-700">
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">
+                  SMTPパスワード <span className="text-gray-400 font-normal">(メールアカウントのパスワード)</span>
+                </label>
                 <input
-                  type="checkbox"
-                  checked={config.useEncryption}
-                  onChange={(e) => handleChange('useEncryption', e.target.checked)}
-                  className="w-3.5 h-3.5 border-gray-300 rounded text-gray-900 focus:ring-gray-900"
+                  type="password"
+                  placeholder="パスワード"
+                  value={config.senderPassword}
+                  onChange={(e) => handleChange('senderPassword', e.target.value)}
+                  className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900"
                 />
-                🔐 パスワードを暗号化（推奨）
-              </label>
+              </div>
               
-              {config.useEncryption && (
-                <div>
-                  <label className="block text-[10px] font-medium text-gray-600 mb-1">
-                    マスターキー <span className="text-gray-400">(復号化に必要・16文字以上推奨)</span>
+              {/* パスワード保護モード */}
+              <div className="space-y-2 pt-2 border-t border-gray-100">
+                <label className="block text-xs font-medium text-gray-700 mb-2 flex items-center gap-1">
+                  <i className="ri-shield-keyhole-line"></i>
+                  パスワード保護モード
+                </label>
+                
+                <div className="space-y-2">
+                  {/* 平文モード */}
+                  <label className={`flex items-start gap-2 p-2.5 rounded border cursor-pointer transition-colors ${
+                    config.passwordMode === 'plaintext' 
+                      ? 'border-orange-400 bg-orange-50' 
+                      : 'border-gray-200 hover:border-gray-300'
+                  }`}>
+                    <input
+                      type="radio"
+                      name="passwordMode"
+                      checked={config.passwordMode === 'plaintext'}
+                      onChange={() => handleChange('passwordMode', 'plaintext')}
+                      className="mt-0.5 w-3.5 h-3.5 text-gray-900 focus:ring-gray-900"
+                    />
+                    <div className="flex-1">
+                      <div className="flex items-center gap-1">
+                        <span className="text-xs font-medium text-gray-900">平文</span>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-orange-100 text-orange-700 font-medium">非推奨</span>
+                      </div>
+                      <p className="text-[10px] text-gray-600 mt-0.5">
+                        パスワードがそのままスクリプトに含まれます
+                      </p>
+                      {config.passwordMode === 'plaintext' && (
+                        <p className="text-[10px] text-orange-700 flex items-start gap-1 mt-1 font-medium">
+                          <i className="ri-error-warning-line mt-0.5"></i>
+                          <span>セキュリティリスクあり。社内環境のみ推奨</span>
+                        </p>
+                      )}
+                    </div>
                   </label>
-                  <input
-                    type="password"
-                    placeholder="マスターキーを入力"
-                    value={config.encryptionKey}
-                    onChange={(e) => handleChange('encryptionKey', e.target.value)}
-                    className="w-full px-2 py-1 text-xs border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900"
-                  />
-                  <p className="text-[10px] text-gray-500 mt-1">
-                    ✓ スクリプト実行時にマスターキー入力が必要になります
-                  </p>
-                  <p className="text-[10px] text-gray-500">
-                    ✓ パスワードは暗号化されてスクリプトに埋め込まれます
-                  </p>
+
+                  {/* 暗号化（手動入力）モード */}
+                  <label className={`flex items-start gap-2 p-2.5 rounded border cursor-pointer transition-colors ${
+                    config.passwordMode === 'encrypted-manual' 
+                      ? 'border-blue-400 bg-blue-50' 
+                      : 'border-gray-200 hover:border-gray-300'
+                  }`}>
+                    <input
+                      type="radio"
+                      name="passwordMode"
+                      checked={config.passwordMode === 'encrypted-manual'}
+                      onChange={() => handleChange('passwordMode', 'encrypted-manual')}
+                      className="mt-0.5 w-3.5 h-3.5 text-gray-900 focus:ring-gray-900"
+                    />
+                    <div className="flex-1">
+                      <div className="flex items-center gap-1">
+                        <span className="text-xs font-medium text-gray-900">暗号化（手動入力）</span>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-green-100 text-green-700 font-medium">推奨</span>
+                      </div>
+                      <p className="text-[10px] text-gray-600 mt-0.5">
+                        スクリプト実行時にマスターキーを手動入力
+                      </p>
+                      {config.passwordMode === 'encrypted-manual' && (
+                        <div className="mt-2 space-y-1.5">
+                          <input
+                            type="password"
+                            placeholder="マスターキーを入力（16文字以上推奨）"
+                            value={config.encryptionKey}
+                            onChange={(e) => handleChange('encryptionKey', e.target.value)}
+                            className="w-full px-2 py-1.5 text-xs border border-blue-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                          />
+                          <div className="flex items-start gap-1 text-[10px] text-blue-700">
+                            <i className="ri-information-line mt-0.5 flex-shrink-0"></i>
+                            <span>対話的実行用。タスクスケジューラーには不向き</span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </label>
+
+                  {/* 暗号化（環境変数）モード */}
+                  <label className={`flex items-start gap-2 p-2.5 rounded border cursor-pointer transition-colors ${
+                    config.passwordMode === 'encrypted-env' 
+                      ? 'border-green-400 bg-green-50' 
+                      : 'border-gray-200 hover:border-gray-300'
+                  }`}>
+                    <input
+                      type="radio"
+                      name="passwordMode"
+                      checked={config.passwordMode === 'encrypted-env'}
+                      onChange={() => handleChange('passwordMode', 'encrypted-env')}
+                      className="mt-0.5 w-3.5 h-3.5 text-gray-900 focus:ring-gray-900"
+                    />
+                    <div className="flex-1">
+                      <div className="flex items-center gap-1">
+                        <span className="text-xs font-medium text-gray-900">暗号化（環境変数）</span>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 font-medium">自動実行用</span>
+                      </div>
+                      <p className="text-[10px] text-gray-600 mt-0.5">
+                        環境変数からマスターキーを読み込み（タスクスケジューラー対応）
+                      </p>
+                      {config.passwordMode === 'encrypted-env' && (
+                        <div className="mt-2 space-y-1.5">
+                          <input
+                            type="password"
+                            placeholder="マスターキーを入力（16文字以上推奨）"
+                            value={config.encryptionKey}
+                            onChange={(e) => handleChange('encryptionKey', e.target.value)}
+                            className="w-full px-2 py-1.5 text-xs border border-green-300 rounded focus:outline-none focus:ring-1 focus:ring-green-500 focus:border-green-500"
+                          />
+                          <div className="bg-green-50 border border-green-200 rounded p-2 space-y-1">
+                            <p className="text-[10px] text-green-900 font-medium flex items-center gap-1">
+                              <i className="ri-terminal-box-line"></i>
+                              Windows環境変数の設定コマンド
+                            </p>
+                            <code className="block text-[10px] text-green-800 bg-green-100 px-2 py-1 rounded font-mono">
+                              setx MAILSCRIPTER_KEY &quot;YourMasterKey&quot;
+                            </code>
+                            <p className="text-[10px] text-green-700">
+                              設定後、コマンドプロンプトを再起動してください
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </label>
                 </div>
-              )}
-              
-              {!config.useEncryption && (
-                <p className="text-[10px] text-orange-600 flex items-start gap-1">
-                  <i className="ri-error-warning-line mt-0.5 flex-shrink-0"></i>
-                  <span>警告: パスワードが平文でスクリプトに含まれます。セキュリティリスクがあります。</span>
-                </p>
-              )}
-            </div>
-          </div>
+              </div>
         </div>
 
         {/* 送信先 */}

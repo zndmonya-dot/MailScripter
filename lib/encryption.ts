@@ -5,6 +5,8 @@
  * ブラウザ環境で動作する軽量な実装です。
  */
 
+import { ScriptType } from '@/types'
+
 /**
  * パスワードをAES-256で暗号化
  * 
@@ -62,7 +64,12 @@ export async function encryptPassword(password: string, masterKey: string): Prom
     combined.set(iv, salt.length)
     combined.set(new Uint8Array(encryptedData), salt.length + iv.length)
 
-    return btoa(String.fromCharCode(...combined))
+    // Uint8ArrayをBase64に変換（iteratorを使わない方法）
+    let binary = ''
+    for (let i = 0; i < combined.length; i++) {
+      binary += String.fromCharCode(combined[i])
+    }
+    return btoa(binary)
   } catch (error) {
     console.error('暗号化エラー:', error)
     throw new Error('パスワードの暗号化に失敗しました')
@@ -74,27 +81,43 @@ export async function encryptPassword(password: string, masterKey: string): Prom
  * 
  * 各言語ごとの復号化コードを生成します
  */
-export function getDecryptionCode(scriptType: ScriptType, encryptedPassword: string): string {
+export function getDecryptionCode(scriptType: ScriptType, encryptedPassword: string, useEnvVar: boolean = false): string {
   switch (scriptType) {
     case 'python':
-      return generatePythonDecryption(encryptedPassword)
+      return generatePythonDecryption(encryptedPassword, useEnvVar)
     case 'nodejs':
-      return generateNodeDecryption(encryptedPassword)
+      return generateNodeDecryption(encryptedPassword, useEnvVar)
     case 'powershell':
-      return generatePowerShellDecryption(encryptedPassword)
+      return generatePowerShellDecryption(encryptedPassword, useEnvVar)
     case 'bash':
-      return generateBashDecryption(encryptedPassword)
+      return generateBashDecryption(encryptedPassword, useEnvVar)
     case 'batch':
-      return generateBatchDecryption(encryptedPassword)
+      return generateBatchDecryption(encryptedPassword, useEnvVar)
     default:
       return ''
   }
 }
 
-function generatePythonDecryption(encryptedPassword: string): string {
+function generatePythonDecryption(encryptedPassword: string, useEnvVar: boolean = false): string {
+  const envVarCode = useEnvVar ? `
+# 環境変数からマスターキーを取得（タスクスケジューラー対応）
+MASTER_KEY = os.environ.get('MAILSCRIPTER_KEY')
+if not MASTER_KEY:
+    print("✗ エラー: 環境変数 MAILSCRIPTER_KEY が設定されていません")
+    print("設定方法（Windows）: setx MAILSCRIPTER_KEY \\"YourMasterKey\\"")
+    print("設定方法（Linux/Mac）: export MAILSCRIPTER_KEY=\\"YourMasterKey\\"")
+    exit(1)
+print("✓ 環境変数からマスターキーを読み込みました")
+` : `
+# 実行時にマスターキーを入力
+print("🔐 パスワード復号化のためマスターキーを入力してください")
+MASTER_KEY = getpass.getpass("マスターキー: ")
+`
+
   return `
 # パスワード復号化関数
 import base64
+import os
 import getpass
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from cryptography.hazmat.primitives import hashes
@@ -125,11 +148,7 @@ def decrypt_password(encrypted_b64, master_key):
 
 # 暗号化されたパスワード
 ENCRYPTED_PASSWORD = "${encryptedPassword}"
-
-# 実行時にマスターキーを入力
-print("🔐 パスワード復号化のためマスターキーを入力してください")
-MASTER_KEY = getpass.getpass("マスターキー: ")
-
+${envVarCode}
 try:
     SENDER_PASSWORD = decrypt_password(ENCRYPTED_PASSWORD, MASTER_KEY)
     print("✓ パスワードを復号化しました")
@@ -140,7 +159,35 @@ except Exception as e:
 `
 }
 
-function generateNodeDecryption(encryptedPassword: string): string {
+function generateNodeDecryption(encryptedPassword: string, useEnvVar: boolean = false): string {
+  const envVarCode = useEnvVar ? `
+// 環境変数からマスターキーを取得（タスクスケジューラー対応）
+const MASTER_KEY = process.env.MAILSCRIPTER_KEY;
+if (!MASTER_KEY) {
+  console.error('✗ エラー: 環境変数 MAILSCRIPTER_KEY が設定されていません');
+  console.error('設定方法（Windows）: setx MAILSCRIPTER_KEY "YourMasterKey"');
+  console.error('設定方法（Linux/Mac）: export MAILSCRIPTER_KEY="YourMasterKey"');
+  process.exit(1);
+}
+console.log('✓ 環境変数からマスターキーを読み込みました');
+` : `
+// 実行時にマスターキーを入力
+async function getMasterKey() {
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout
+  });
+  
+  return new Promise((resolve) => {
+    console.log('🔐 パスワード復号化のためマスターキーを入力してください');
+    rl.question('マスターキー: ', (answer) => {
+      rl.close();
+      resolve(answer);
+    });
+  });
+}
+`
+
   return `
 // パスワード復号化関数
 const crypto = require('crypto');
@@ -169,25 +216,21 @@ function decryptPassword(encryptedB64, masterKey) {
 
 // 暗号化されたパスワード
 const ENCRYPTED_PASSWORD = '${encryptedPassword}';
-
-// 実行時にマスターキーを入力
-async function getMasterKey() {
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout
-  });
-  
-  return new Promise((resolve) => {
-    console.log('🔐 パスワード復号化のためマスターキーを入力してください');
-    rl.question('マスターキー: ', (answer) => {
-      rl.close();
-      resolve(answer);
-    });
-  });
-}
-
+${envVarCode}
 let SENDER_PASSWORD;
 
+${useEnvVar ? `
+// 環境変数から復号化（同期処理）
+try {
+  SENDER_PASSWORD = decryptPassword(ENCRYPTED_PASSWORD, MASTER_KEY);
+  console.log('✓ パスワードを復号化しました');
+} catch (error) {
+  console.error('✗ 復号化に失敗しました:', error.message);
+  console.error('マスターキーが正しいか確認してください');
+  process.exit(1);
+}
+` : `
+// 非同期でマスターキーを取得して復号化
 (async () => {
   try {
     const MASTER_KEY = await getMasterKey();
@@ -204,10 +247,27 @@ let SENDER_PASSWORD;
 })();
 
 async function sendEmail() {
+`}
 `
 }
 
-function generatePowerShellDecryption(encryptedPassword: string): string {
+function generatePowerShellDecryption(encryptedPassword: string, useEnvVar: boolean = false): string {
+  const envVarCode = useEnvVar ? `
+# 環境変数からマスターキーを取得（タスクスケジューラー対応）
+$MASTER_KEY = $env:MAILSCRIPTER_KEY
+if (-not $MASTER_KEY) {
+    Write-Error "✗ エラー: 環境変数 MAILSCRIPTER_KEY が設定されていません"
+    Write-Host "設定方法: setx MAILSCRIPTER_KEY \`"YourMasterKey\`""
+    exit 1
+}
+Write-Host "✓ 環境変数からマスターキーを読み込みました"
+` : `
+# 実行時にマスターキーを入力
+Write-Host "🔐 パスワード復号化のためマスターキーを入力してください"
+$MASTER_KEY = Read-Host "マスターキー" -AsSecureString
+$MASTER_KEY = [System.Runtime.InteropServices.Marshal]::PtrToStringAuto([System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($MASTER_KEY))
+`
+
   return `
 # パスワード復号化関数
 function Decrypt-Password {
@@ -246,16 +306,9 @@ function Decrypt-Password {
 
 # 暗号化されたパスワード
 $ENCRYPTED_PASSWORD = "${encryptedPassword}"
-
-# 実行時にマスターキーを入力
-Write-Host "🔐 パスワード復号化のためマスターキーを入力してください" -ForegroundColor Cyan
-$MASTER_KEY = Read-Host "マスターキー" -AsSecureString
-$MASTER_KEY_PLAIN = [Runtime.InteropServices.Marshal]::PtrToStringAuto(
-    [Runtime.InteropServices.Marshal]::SecureStringToBSTR($MASTER_KEY)
-)
-
+${envVarCode}
 try {
-    $senderPassword = Decrypt-Password -EncryptedB64 $ENCRYPTED_PASSWORD -MasterKey $MASTER_KEY_PLAIN
+    $senderPassword = Decrypt-Password -EncryptedB64 $ENCRYPTED_PASSWORD -MasterKey $MASTER_KEY
     Write-Host "✓ パスワードを復号化しました" -ForegroundColor Green
 }
 catch {
@@ -266,7 +319,23 @@ catch {
 `
 }
 
-function generateBashDecryption(encryptedPassword: string): string {
+function generateBashDecryption(encryptedPassword: string, useEnvVar: boolean = false): string {
+  const envVarCode = useEnvVar ? `
+# 環境変数からマスターキーを取得（cron対応）
+if [ -z "$MAILSCRIPTER_KEY" ]; then
+    echo "✗ エラー: 環境変数 MAILSCRIPTER_KEY が設定されていません"
+    echo "設定方法: export MAILSCRIPTER_KEY=\\"YourMasterKey\\""
+    exit 1
+fi
+MASTER_KEY="$MAILSCRIPTER_KEY"
+echo "✓ 環境変数からマスターキーを読み込みました"
+` : `
+# 実行時にマスターキーを入力
+echo "🔐 パスワード復号化のためマスターキーを入力してください"
+read -sp "マスターキー: " MASTER_KEY
+echo ""
+`
+
   return `
 # パスワード復号化関数
 decrypt_password() {
@@ -279,12 +348,7 @@ decrypt_password() {
 
 # 暗号化されたパスワード
 ENCRYPTED_PASSWORD="${encryptedPassword}"
-
-# 実行時にマスターキーを入力
-echo "🔐 パスワード復号化のためマスターキーを入力してください"
-read -sp "マスターキー: " MASTER_KEY
-echo
-
+${envVarCode}
 # パスワードを復号化
 SENDER_PASSWORD=$(decrypt_password "$ENCRYPTED_PASSWORD" "$MASTER_KEY")
 
@@ -298,15 +362,28 @@ echo "✓ パスワードを復号化しました"
 `
 }
 
-function generateBatchDecryption(encryptedPassword: string): string {
-  return `
-REM パスワード復号化（PowerShell経由）
+function generateBatchDecryption(encryptedPassword: string, useEnvVar: boolean = false): string {
+  const envVarCode = useEnvVar ? `
+REM 環境変数からマスターキーを取得（タスクスケジューラー対応）
+if not defined MAILSCRIPTER_KEY (
+    echo ✗ エラー: 環境変数 MAILSCRIPTER_KEY が設定されていません
+    echo 設定方法: setx MAILSCRIPTER_KEY "YourMasterKey"
+    exit /b 1
+)
+set MASTER_KEY=%MAILSCRIPTER_KEY%
+echo ✓ 環境変数からマスターキーを読み込みました
+` : `
+REM 実行時にマスターキーを入力
 echo 🔐 パスワード復号化のためマスターキーを入力してください
 set /p MASTER_KEY="マスターキー: "
+`
 
-powershell -Command "$encrypted='${encryptedPassword}'; $key='%MASTER_KEY%'; [復号化処理]"
+  return `
+REM パスワード復号化（PowerShell経由）
+REM 暗号化されたパスワード
+set "ENCRYPTED_PASSWORD=${encryptedPassword}"
+${envVarCode}
+REM 復号化（PowerShellを使用）
+powershell -Command "$encrypted='%ENCRYPTED_PASSWORD%'; $key='%MASTER_KEY%'; [復号化処理]"
 `
 }
-
-type ScriptType = 'python' | 'nodejs' | 'powershell' | 'bash' | 'batch'
-

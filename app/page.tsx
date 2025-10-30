@@ -36,34 +36,35 @@ export default function Home() {
   /**
    * スクリプト生成ボタンのハンドラ
    */
-  const handleGenerateScript = async () => {
-    // 暗号化が有効でパスワードとマスターキーがある場合は暗号化
-    let configToUse = { ...emailConfig }
-    
-    if (emailConfig.useEncryption && emailConfig.senderPassword && emailConfig.encryptionKey) {
-      try {
-        // パスワードを暗号化（動的インポート）
-        const { encryptPassword } = await import('@/lib/encryption')
-        const encryptedPassword = await encryptPassword(
-          emailConfig.senderPassword,
-          emailConfig.encryptionKey
-        )
-        // 暗号化されたパスワードを使用
-        configToUse = {
-          ...emailConfig,
-          senderPassword: encryptedPassword
+      const handleGenerateScript = async () => {
+        // パスワードモードに応じて暗号化処理
+        let configToUse = { ...emailConfig }
+        
+        // 暗号化モード（手動入力 or 環境変数）の場合
+        if (emailConfig.passwordMode !== 'plaintext' && emailConfig.senderPassword && emailConfig.encryptionKey) {
+          try {
+            // パスワードを暗号化（動的インポート）
+            const { encryptPassword } = await import('@/lib/encryption')
+            const encryptedPassword = await encryptPassword(
+              emailConfig.senderPassword,
+              emailConfig.encryptionKey
+            )
+            // 暗号化されたパスワードを使用
+            configToUse = {
+              ...emailConfig,
+              senderPassword: encryptedPassword
+            }
+          } catch (error) {
+            console.error('暗号化エラー:', error)
+            alert('パスワードの暗号化に失敗しました。マスターキーを確認してください。')
+            return
+          }
         }
-      } catch (error) {
-        console.error('暗号化エラー:', error)
-        alert('パスワードの暗号化に失敗しました。マスターキーを確認してください。')
-        return
+        
+        // スクリプトを生成
+        const script = generateScript(configToUse, scriptType)
+        setGeneratedScript(script)
       }
-    }
-    
-    // スクリプトを生成
-    const script = generateScript(configToUse, scriptType)
-    setGeneratedScript(script)
-  }
 
   return (
     <div className="min-h-screen bg-gray-100">
