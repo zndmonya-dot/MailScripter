@@ -2,15 +2,30 @@
 
 メール自動送信スクリプトを直感的に生成できるツール。完全クライアントサイド処理でプライバシーを保護します。
 
-## 主な機能
+[![GitHub release](https://img.shields.io/github/v/release/zndmonya-dot/MailScripter)](https://github.com/zndmonya-dot/MailScripter/releases/latest)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+## 📥 ダウンロード
+
+**最新版をダウンロード**: [MailScripter v1.0.0](https://github.com/zndmonya-dot/MailScripter/releases/latest)
+
+- **推奨**: `MailScripter_1.0.0_x64-setup.exe` (NSISインストーラー)
+- **代替**: `MailScripter_1.0.0_x64_ja-JP.msi` (MSIインストーラー)
+
+## ✨ 主な機能
 
 - ✅ **5つのスクリプト形式対応**: Python / Node.js / PowerShell / Bash / Batch
-- ✅ **To/CC/BCC対応**: 複数の宛先に同時送信可能
-- ✅ **動的変数**: 日付・時刻を自動挿入（例: `{YYYYMMDD}` → `20241030`）
-- ✅ **フォルダ添付**: フォルダパス指定で全ファイルを自動添付
-- ✅ **プリセット管理**: よく使う設定を保存・呼び出し
-- ✅ **完全クライアントサイド**: データはブラウザ内のみで処理
-- ✅ **EXE版**: フォルダ選択・直接保存機能付き
+- 🔐 **パスワード暗号化**: AES-256-GCMによる安全なパスワード管理
+  - 平文モード（非推奨、社内限定）
+  - 暗号化（手動入力）- 対話実行用
+  - 暗号化（環境変数）- タスクスケジューラー対応 ✅
+- 👥 **To/CC/BCC対応**: 複数の宛先に同時送信可能
+- 🕐 **動的変数**: 日付・時刻を自動挿入（例: `{YYYYMMDD}` → `20241030`）
+- 📎 **フォルダ添付**: フォルダパス指定で全ファイルを自動添付
+- 📁 **プリセット管理**: よく使う設定を保存・呼び出し
+- 🔒 **完全クライアントサイド**: データはブラウザ内のみで処理
+- 💻 **EXE版**: フォルダ選択・直接保存機能付き
+- ⏰ **タスクスケジューラー対応**: 環境変数経由で無人実行可能
 
 ## クイックスタート
 
